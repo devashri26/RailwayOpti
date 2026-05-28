@@ -22,7 +22,7 @@ app.use(express.json());
 
 // Import Services
 const aiDataService = require('./services/aiDataService');
-const { getLiveTrainStatus } = require('./services/railRadarService');
+const railRadarService = require('./services/railRadarService');
 const trainSimulator = require('./services/trainSimulator');
 const liveConflictDetector = require('./services/liveConflictDetector');
 
@@ -73,10 +73,28 @@ app.get('/health', (req, res) => {
 });
 
 // Get live train positions
-app.get('/api/live/trains', (req, res) => {
+app.get('/api/live/trains', async (req, res) => {
   try {
-    const positions = trainSimulator.getTrainPositions();
-    res.json({ success: true, count: positions.length, data: positions });
+    if (process.env.RAILRADAR_API_ENABLED === 'true' && railRadarService.validateApiKey()) {
+      const trains = await Train.find().populate('currentSection');
+      const positions = trains.map(t => ({
+        _id: t._id,
+        trainId: t.trainId,
+        trainName: t.name,
+        latitude: t.latitude,
+        longitude: t.longitude,
+        currentStation: 'UNKNOWN',
+        nextStation: 'UNKNOWN',
+        progress: '100.0',
+        speed: t.type === 'express' ? 100 : t.type === 'local' ? 60 : 50,
+        delay: t.delay,
+        status: t.status
+      }));
+      res.json({ success: true, count: positions.length, data: positions });
+    } else {
+      const positions = trainSimulator.getTrainPositions();
+      res.json({ success: true, count: positions.length, data: positions });
+    }
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -172,11 +190,34 @@ const io = socketIo(server, {
   }
 });
 
-io.on('connection', (socket) => {
+io.on('connection', async (socket) => {
   console.log('🔌 Client connected:', socket.id);
   
   // Send initial train positions
-  const positions = trainSimulator.getTrainPositions();
+  let positions = [];
+  if (process.env.RAILRADAR_API_ENABLED === 'true' && railRadarService.validateApiKey()) {
+    try {
+      const trains = await Train.find().populate('currentSection');
+      positions = trains.map(t => ({
+        _id: t._id,
+        trainId: t.trainId,
+        name: t.name,
+        type: t.type,
+        priority: t.priority,
+        latitude: t.latitude,
+        longitude: t.longitude,
+        status: t.status,
+        delay: t.delay,
+        currentSection: t.currentSection,
+        lastUpdated: t.lastUpdated,
+        speed: t.type === 'express' ? 100 : t.type === 'local' ? 60 : 50
+      }));
+    } catch (err) {
+      console.error('Error fetching initial train positions for socket:', err.message);
+    }
+  } else {
+    positions = trainSimulator.getTrainPositions();
+  }
   socket.emit('trainUpdate', positions);
   
   // Send initial conflicts
@@ -188,12 +229,21 @@ io.on('connection', (socket) => {
   });
 });
 
-// Initialize and start train simulator
-trainSimulator.initialize();
-trainSimulator.start(io);
-
-// Real-time train updates (every 5 seconds)
-// Handled by trainSimulator.start(io)
+// Initialize and start either RailRadar API polling or mock train simulator
+if (process.env.RAILRADAR_API_ENABLED === 'true') {
+  if (railRadarService.validateApiKey()) {
+    console.log('📡 RailRadar API Integration Enabled. Starting API polling loop...');
+    railRadarService.start(io);
+  } else {
+    console.error('❌ Missing or invalid RAILRADAR_API_KEY. Falling back to mock simulation.');
+    trainSimulator.initialize();
+    trainSimulator.start(io);
+  }
+} else {
+  console.log('ℹ️ RailRadar API Integration Disabled. Starting mock train simulation...');
+  trainSimulator.initialize();
+  trainSimulator.start(io);
+}
 
 // ========================================
 // START SERVER

@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const aiModelService = require('../services/aiModelService');
 const aiDataService = require('../services/aiDataService');
 const { spawn } = require('child_process');
 const path = require('path');
@@ -90,7 +91,7 @@ router.get('/statistics', (req, res) => {
 });
 
 // POST /api/ai/analyze-delay - Analyze delay propagation
-router.post('/analyze-delay', (req, res) => {
+router.post('/analyze-delay', async (req, res) => {
   try {
     const { train_id, station, delay_minutes, cause } = req.body;
 
@@ -101,8 +102,18 @@ router.post('/analyze-delay', (req, res) => {
       });
     }
 
-    // For now, return mock data
-    // In production, this would call Python script
+    const scenario = {
+      current_trains: [{
+        train_id: train_id,
+        current_delay: delay_minutes,
+        current_station: station,
+        priority: 7
+      }]
+    };
+
+    // Query our new Flask service predict-conflicts endpoint
+    const predictionResult = await aiModelService.predictConflicts(scenario.current_trains);
+
     const result = {
       primary_delay: {
         train_id,
@@ -110,13 +121,45 @@ router.post('/analyze-delay', (req, res) => {
         delay_minutes,
         cause: cause || 'unknown'
       },
-      secondary_delays: [],
+      secondary_delays: (predictionResult.predicted_conflicts || []).map(c => ({
+        train_id: c.trains_involved?.[1] || 'UNKNOWN',
+        delay_minutes: Math.max(5, delay_minutes - 5),
+        station: c.station
+      })),
       summary: {
-        total_network_delay: delay_minutes,
-        affected_trains: 1
+        total_network_delay: delay_minutes + ((predictionResult.predicted_conflicts || []).length * Math.max(5, delay_minutes - 5)),
+        affected_trains: 1 + (predictionResult.predicted_conflicts || []).length
       }
     };
 
+    res.json({ success: true, data: result });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// POST /api/ai/plan-infrastructure - Analyze natural language infrastructure query
+router.post('/plan-infrastructure', async (req, res) => {
+  try {
+    const { query } = req.body;
+    if (!query) {
+      return res.status(400).json({ success: false, error: 'query parameter is required' });
+    }
+    const result = await aiModelService.planInfrastructure(query);
+    res.json({ success: true, data: result });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// POST /api/ai/freight-optimize - Optimize scheduling for freight slots
+router.post('/freight-optimize', async (req, res) => {
+  try {
+    const { freight_requirements } = req.body;
+    if (!freight_requirements) {
+      return res.status(400).json({ success: false, error: 'freight_requirements parameter is required' });
+    }
+    const result = await aiModelService.optimizeFreight(freight_requirements);
     res.json({ success: true, data: result });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });

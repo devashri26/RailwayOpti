@@ -1,0 +1,91 @@
+{
+  "conflict_id": "conf_123",
+  "timestamp": "2026-05-28T21:52:00.261827",
+  "recommendations": [
+    {
+      "action": "adjust_speed",
+      "q_value": 0.9,
+      "confidence": 0.9,
+      "details": {
+        "train_id": "TR-101",
+        "speed_change": -15
+      },
+      "reasoning": "RL agent learned this action has highest expected reward (0.90)",
+      "algorithm": "q_learning",
+      "source": "reinforcement_learning",
+      "score": 0.9
+    },
+    {
+      "action": "change_platform",
+      "train_id": "TR-102",
+      "new_platform": 2,
+      "objectives": {
+        "delay": 2,
+        "satisfaction": 0.85,
+        "cost": 800,
+        "safety": 0.92
+      },
+      "pareto_score": 0.877,
+      "reasoning": "Change Platform provides balanced solution (score: 0.88)",
+      "source": "multi_objective",
+      "score": 0.877
+    },
+    {
+      "action": "adjust_speed",
+      "train_id": "TR-101",
+      "speed_change": -10,
+      "objectives": {
+        "delay": 3,
+        "satisfaction": 0.8,
+        "cost": 500,
+        "safety": 0.98
+      },
+      "pareto_score": 0.871,
+      "reasoning": "Adjust Speed provides balanced solution (score: 0.87)",
+      "source": "multi_objective",
+      "score": 0.871
+    },
+    {
+      "action": "hold_train",
+      "train_id": "TR-102",
+      "rule": "HIGH_SEVERITY_MULTI_TRAIN",
+      "reasoning": "Hold lower priority train to resolve conflict",
+      "confidence": 0.85,
+      "source": "decision_tree",
+      "score": 0.85
+    },
+    {
+      "action": "reroute",
+      "train_id": "TR-101",
+      "path": {
+        "path_id": "PATH_3",
+        "route": [
+          "Kurla",
+          "MAIN_LINE",
+          "DESTINATION"
+        ],
+        "cost": 10,
+        "distance": 18,
+        "estimated_time": 12,
+        "algorithm": "a_star"
+      },
+      "reasoning": "A* found path with cost 10",
+      "source": "a_star",
+      "score": 0.5
+    }
+  ],
+  "algorithms_used": [
+    "multi_objective",
+    "a_star",
+    "reinforcement_learning",
+    "decision_tree"
+  ],
+  "confidence": 0.883,
+  "expected_outcomes": {
+    "expected_delay_reduction": 4,
+    "conflict_resolution_probability": 0.8525719418291431,
+    "passenger_impact": "low",
+    "operational_cost": 1349,
+    "safety_score": 0.9265839268728764
+  }
+}

@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const aiModelService = require('../services/aiModelService');
 
 // Simulate scenario endpoint
 router.post('/simulate', async (req, res) => {
@@ -193,6 +194,58 @@ router.post('/simulate/save', async (req, res) => {
     res.json({ success: true, data: savedSimulation });
   } catch (error) {
     res.status(500).json({ error: 'Failed to save simulation' });
+  }
+});
+
+// AI Schedule Optimization endpoint
+router.post('/optimize', async (req, res) => {
+  try {
+    const { conflictId, decision, trains, sections } = req.body;
+    
+    // Format conflict details for Flask API decision-support endpoint
+    const conflict = {
+      conflict_id: conflictId || 'UNKNOWN',
+      type: 'track_occupancy',
+      severity: 'high',
+      trains_involved: trains ? trains.slice(0, 2).map(t => t.trainId || t.train_id) : ['UNKNOWN'],
+      station: 'Kurla'
+    };
+
+    const context = {
+      network_congestion: 0.6,
+      time_of_day: 'peak_hour',
+      total_trains: trains ? trains.length : 0,
+      sections_count: sections ? sections.length : 0
+    };
+
+    // Query our new Flask service
+    const aiResult = await aiModelService.getDecisionRecommendations(conflict, context);
+    
+    // Formulate dynamic recommendation object matching front-end expectations
+    const topRecommendation = aiResult.recommendations?.[0] || {
+      action: 'hold_train',
+      score: 0.95,
+      reasoning: 'Hold lower priority train due to track occupancy overlap.'
+    };
+
+    res.json({
+      success: true,
+      recommendation: {
+        id: aiResult.conflict_id || conflictId,
+        action: topRecommendation.action,
+        score: topRecommendation.score,
+        reasoning: topRecommendation.reasoning,
+        confidence: aiResult.confidence || 0.90,
+        expectedOutcomes: aiResult.expected_outcomes || {
+          expected_delay_reduction: 8,
+          conflict_resolution_probability: 0.94
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Optimization route error:', error.message);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 

@@ -1,0 +1,52 @@
+{
+  "timestamp": "2026-05-28T21:52:00.249482",
+  "user_input": "Add loop line between Dadar and Kurla",
+  "parsed_intent": {
+    "action": "add",
+    "infrastructure_type": "loop",
+    "location": [
+      "Dadar",
+      "Kurla"
+    ],
+    "parameters": {
+      "length_km": 5,
+      "units": 1
+    },
+    "confidence": 0.8999999999999999
+  },
+  "network_changes": {
+    "action": "add",
+    "infrastructure_type": "loop",
+    "locations": [
+      "Dadar",
+      "Kurla"
+    ],
+    "nodes_added": 1,
+    "edges_added": 2,
+    "graph_updated": true,
+    "new_capacity": 175.0
+  },
+  "simulation_results": {
+    "scenarios_run": 1000,
+    "successful_scenarios": 888,
+    "capacity_increase_percent": 17.52,
+    "additional_freight_paths": 14,
+    "conflict_reduction_percent": 25.17,
+    "average_delay_reduction": 10.17,
+    "confidence_interval_95": [
+      17.24,
+      17.8
+    ],
+    "success_rate": 88.8
+  },
+  "financial_analysis": {
+    "total_cost": 25000000,
+    "annual_revenue": 766500000,
+    "roi_years": 0.0,
+    "npv": 4684810686.52,
+    "payback_period": 0.0,
+    "benefit_cost_ratio": 306.6,
+    "recommendation": "Recommended"
+  },
+  "recommendation": "\u2705 HIGHLY RECOMMENDED: Excellent ROI and positive NPV"
+}

@@ -7,3 +7,22 @@ flask-cors>=4.0.0
 ortools>=9.8.0
 requests>=2.31.0
 python-dotenv>=1.0.0
+
+# Deep Learning for LSTM
+tensorflow>=2.15.0
+keras>=3.0.0
+
+# NLP for Infrastructure Planner
+nltk>=3.8.0
+spacy>=3.7.0
+
+# Reinforcement Learning
+gym>=0.26.0
+
+# Optimization
+deap>=1.4.0
+
+# Visualization
+matplotlib>=3.8.0
+seaborn>=0.13.0
+plotly>=5.18.0

@@ -1,0 +1,13 @@
+{
+  "prediction_time": "2026-05-28T21:52:00.238018",
+  "time_horizon_minutes": 30,
+  "predicted_conflicts": [],
+  "risk_analysis": {
+    "high_risk_count": 0,
+    "medium_risk_count": 0,
+    "low_risk_count": 0,
+    "detailed_risks": []
+  },
+  "confidence_score": 0.7377645697074562,
+  "recommendations": []
+}

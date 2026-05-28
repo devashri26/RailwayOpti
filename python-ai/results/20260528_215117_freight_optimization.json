@@ -1,0 +1,13 @@
+{
+  "method": "hybrid_ai",
+  "algorithms_used": [
+    "genetic_algorithm",
+    "constraint_satisfaction",
+    "dynamic_programming"
+  ],
+  "freight_schedule": [],
+  "time_gaps_utilized": 3,
+  "total_freight_trains": 0,
+  "capacity_utilization": 0.0,
+  "estimated_revenue": 0
+}
